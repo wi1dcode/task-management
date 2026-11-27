@@ -11,7 +11,7 @@ const TOKEN_OPTIONS = {
 function cookieOptions(config) {
   return {
     httpOnly: true,
-    secure: config.isProduction,
+    secure: config.cookieSecure ?? config.isProduction,
     sameSite: 'strict',
     path: '/',
   };

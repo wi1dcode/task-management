@@ -33,9 +33,12 @@ Variables du backend :
 | `MONGO_URI` | `mongodb://127.0.0.1:27017/task_management` | Connexion MongoDB |
 | `JWT_SECRET` | secret aléatoire | Signature des sessions |
 | `CLIENT_ORIGINS` | `http://localhost:3000` | Origines autorisées, séparées par des virgules |
+| `COOKIE_SECURE` | `false` en local | Envoi du cookie uniquement en HTTPS lorsqu’il vaut `true` |
 | `LOG_LEVEL` | `info` | Niveau de journalisation |
 
 Le frontend utilise `/api` par défaut. `VITE_API_URL` permet de changer cette URL et `VITE_API_PROXY_TARGET` la cible du proxy de développement.
+
+`LOG_LEVEL` filtre les messages selon leur gravité : `trace`, `debug`, `info`, `warn`, `error`, puis `fatal`. Le niveau `info` convient au fonctionnement normal ; `debug` ajoute des détails de diagnostic et `warn` ne conserve que les avertissements et erreurs.
 
 ## Lancement local
 
@@ -52,6 +55,51 @@ npm run dev
 ```
 
 L’interface est disponible sur `http://localhost:3000` et l’API sur `http://localhost:5000`.
+
+## Docker
+
+Le stack Docker contient trois services :
+
+```text
+Navigateur → Nginx / React → API Express → MongoDB
+                 :8080          :5000       :27017
+```
+
+Seul Nginx est publié sur la machine hôte. L’API reste dans le réseau applicatif et MongoDB dans un réseau interne séparé. Le backend utilise un compte MongoDB limité à la base `task_management`, sans droits administrateur.
+
+Préparer les variables :
+
+```bash
+cp .env.example .env
+openssl rand -hex 24
+openssl rand -hex 24
+openssl rand -base64 48
+```
+
+Reporter les deux valeurs hexadécimales dans `MONGO_ROOT_PASSWORD` et `MONGO_APP_PASSWORD`, puis la troisième dans `JWT_SECRET`.
+
+Démarrer le stack :
+
+```bash
+docker compose config --quiet
+docker compose up -d --build
+docker compose ps
+```
+
+L’application est alors disponible sur `http://localhost:3000`. Pour utiliser un autre port, modifier `APP_PORT` et `CLIENT_ORIGINS` avec la même origine.
+
+Commandes utiles :
+
+```bash
+docker compose logs -f
+docker compose logs -f backend
+docker compose restart backend
+docker compose down
+```
+
+`docker compose down` conserve les données MongoDB. La commande `docker compose down -v` supprime également le volume et toutes les données de l’application.
+
+Pour un déploiement HTTPS, définir l’URL publique dans `CLIENT_ORIGINS` et passer `COOKIE_SECURE=true`.
 
 ## Vérifications
 
@@ -93,5 +141,8 @@ L’authentification utilise un cookie JWT `HttpOnly`, `SameSite=Strict`, valabl
 - mots de passe hachés avec bcrypt et exclus des requêtes par défaut ;
 - cookies, autorisations et secrets retirés des journaux ;
 - messages d’erreur internes non exposés au client.
+- images Docker exécutées avec un utilisateur non privilégié pour le frontend et le backend ;
+- système de fichiers en lecture seule et capacités Linux supprimées pour ces deux conteneurs ;
+- compte MongoDB applicatif limité et base non exposée sur l’hôte.
 
 Les évolutions sont consignées dans [CHANGELOG.md](CHANGELOG.md).

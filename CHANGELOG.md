@@ -26,3 +26,12 @@
 
 - tests de validation, d’authentification, de CORS et de contrôle d’accès ;
 - scénario d’intégration complet avec MongoDB pour l’authentification et le CRUD des tâches.
+
+### Conteneurisation
+
+- images de production multi-stage pour le frontend et le backend ;
+- serveur Nginx non privilégié pour les fichiers React et le proxy `/api` ;
+- stack Compose avec MongoDB authentifié et compte applicatif limité ;
+- health checks et démarrage ordonné des services ;
+- réseaux séparés, systèmes de fichiers en lecture seule et capacités Linux supprimées ;
+- configuration Docker documentée dans le README.
