@@ -14,10 +14,10 @@ if [ -L "$base_dir/current" ]; then
   previous_release="$(readlink -f "$base_dir/current")"
 fi
 
-[ -d "$incoming_dir" ] || { echo "Release not found" >&2; exit 3; }
 [ -f "$env_file" ] || { echo "Production environment not found" >&2; exit 4; }
 
 if [ ! -d "$release_dir" ]; then
+  [ -d "$incoming_dir" ] || { echo "Release not found" >&2; exit 3; }
   mv "$incoming_dir" "$release_dir"
 fi
 

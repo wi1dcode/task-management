@@ -2,13 +2,12 @@
 set -euo pipefail
 
 base_dir="/srv/task-management"
-current_dir="$(readlink -f "$base_dir/current")"
 env_file="$base_dir/shared/.env"
-
-[ -f "$current_dir/compose.yaml" ] || { echo "No active release" >&2; exit 1; }
 
 case "${1:-help}" in
   status)
+    current_dir="$(readlink -f "$base_dir/current")"
+    [ -f "$current_dir/compose.yaml" ] || { echo "No active release" >&2; exit 1; }
     docker compose --project-name task-management --env-file "$env_file" \
       --file "$current_dir/compose.yaml" ps
     ;;
@@ -17,6 +16,8 @@ case "${1:-help}" in
     echo
     ;;
   logs)
+    current_dir="$(readlink -f "$base_dir/current")"
+    [ -f "$current_dir/compose.yaml" ] || { echo "No active release" >&2; exit 1; }
     docker compose --project-name task-management --env-file "$env_file" \
       --file "$current_dir/compose.yaml" logs --tail=100 --no-color frontend backend
     ;;
