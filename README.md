@@ -127,6 +127,14 @@ ssh review-account@SERVER_ADDRESS logs
 
 Il ne possède ni shell libre, ni accès aux secrets, ni accès aux autres projets du serveur.
 
+## Surveillance et alertes
+
+Les conteneurs publient leur état de santé à Docker. Le CI démarre également le stack complet et vérifie la réponse de l’API avant de valider une modification.
+
+Le workflow `Production monitoring` contrôle le site et `/api/health` toutes les cinq minutes. En cas d’échec, il ouvre un incident dans les issues GitHub et marque le workflow en erreur. L’incident est fermé après le rétablissement du service.
+
+Les journaux du frontend et de l’API restent accessibles avec `docker compose logs`. Le compte `review-account` peut consulter les cent dernières lignes sans obtenir de shell ni accéder aux variables d’environnement.
+
 ## Vérifications
 
 ```bash

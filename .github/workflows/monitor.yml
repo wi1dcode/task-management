@@ -1,0 +1,60 @@
+name: Production monitoring
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: production-monitoring
+  cancel-in-progress: true
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      INCIDENT_TITLE: "[monitoring] Production unavailable"
+    steps:
+      - name: Check production
+        id: check
+        continue-on-error: true
+        run: |
+          curl --fail --silent --show-error \
+            --retry 2 --retry-delay 5 --retry-all-errors --max-time 15 \
+            https://examen.wildcode.fr/api/health | jq -e '.status == "ok"' >/dev/null
+          curl --fail --silent --show-error \
+            --retry 2 --retry-delay 5 --retry-all-errors --max-time 15 \
+            https://examen.wildcode.fr/ >/dev/null
+      - name: Open incident
+        if: steps.check.outcome == 'failure'
+        run: |
+          issue_number="$(gh issue list --state open --json number,title \
+            --jq '.[] | select(.title == "[monitoring] Production unavailable") | .number' | head -n 1)"
+          if [ -z "$issue_number" ]; then
+            gh issue create \
+              --title "$INCIDENT_TITLE" \
+              --body "The production health check failed at $(date -u +'%Y-%m-%d %H:%M UTC')."
+          else
+            gh issue comment "$issue_number" \
+              --body "The health check is still failing at $(date -u +'%Y-%m-%d %H:%M UTC')."
+          fi
+      - name: Close recovered incident
+        if: steps.check.outcome == 'success'
+        run: |
+          gh issue list --state open --json number,title \
+            --jq '.[] | select(.title == "[monitoring] Production unavailable") | .number' |
+          while read -r issue_number; do
+            [ -n "$issue_number" ] || continue
+            gh issue comment "$issue_number" \
+              --body "Production recovered at $(date -u +'%Y-%m-%d %H:%M UTC')."
+            gh issue close "$issue_number"
+          done
+      - name: Report failure
+        if: steps.check.outcome == 'failure'
+        run: exit 1
