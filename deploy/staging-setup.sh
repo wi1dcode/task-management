@@ -4,13 +4,15 @@ set -euo pipefail
 domain="staging.examen.wildcode.fr"
 base_dir="/srv/task-management-staging"
 script_dir="$(cd "$(dirname "$0")" && pwd)"
+deploy_account="${DEPLOY_ACCOUNT:?Set DEPLOY_ACCOUNT}"
 
 [ "$(id -u)" -eq 0 ] || { echo "Run as root" >&2; exit 1; }
+[[ "$deploy_account" =~ ^[a-z_][a-z0-9_-]*$ ]] || { echo "Invalid deploy account" >&2; exit 2; }
 
-id deploy-account >/dev/null 2>&1 || { echo "deploy-account account not found" >&2; exit 2; }
+id "$deploy_account" >/dev/null 2>&1 || { echo "Deploy account not found" >&2; exit 3; }
 
 install -d -o root -g root -m 0755 "$base_dir" "$base_dir/releases"
-install -d -o deploy-account -g deploy-account -m 0750 "$base_dir/incoming"
+install -d -o "$deploy_account" -g "$deploy_account" -m 0750 "$base_dir/incoming"
 install -d -o root -g root -m 0750 "$base_dir/shared"
 
 if [ ! -f "$base_dir/shared/.env" ]; then
@@ -36,8 +38,8 @@ install -o root -g root -m 0755 \
   "$script_dir/task-management-staging-deploy" \
   /usr/local/sbin/task-management-staging-deploy
 
-cat > /etc/sudoers.d/task-management-staging <<'EOF'
-deploy-account ALL=(root) NOPASSWD: /usr/local/sbin/task-management-staging-deploy *
+cat > /etc/sudoers.d/task-management-staging <<EOF
+$deploy_account ALL=(root) NOPASSWD: /usr/local/sbin/task-management-staging-deploy *
 EOF
 chmod 440 /etc/sudoers.d/task-management-staging
 visudo --check --file=/etc/sudoers.d/task-management-staging

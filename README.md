@@ -113,25 +113,13 @@ Configuration GitHub nécessaire dans les environnements `staging` et `productio
 
 | Nom | Type | Contenu |
 | --- | --- | --- |
-| `DEPLOY_SSH_KEY` | Secret | clé privée du compte serveur `deploy-account` |
-| `DEPLOY_KNOWN_HOSTS` | Secret | empreinte SSH vérifiée de `SERVER_ADDRESS` |
+| `DEPLOY_HOST` | Secret | adresse du serveur de déploiement |
+| `DEPLOY_USER` | Secret | compte technique de déploiement |
+| `DEPLOY_SSH_KEY` | Secret | clé privée de déploiement |
+| `DEPLOY_KNOWN_HOSTS` | Secret | empreinte SSH vérifiée du serveur |
 | `DEPLOY_ENABLED` | Variable | `true` une fois le serveur préparé |
 
 La production est exposée par Nginx sur `https://examen.wildcode.fr` et le staging sur `https://staging.examen.wildcode.fr`. Les frontends restent liés respectivement à `127.0.0.1:3100` et `127.0.0.1:3200`. Les bases MongoDB ne sont pas publiées sur l’hôte.
-
-Le compte SSH `review-account` est limité aux commandes suivantes :
-
-```bash
-ssh review-account@SERVER_ADDRESS status
-ssh review-account@SERVER_ADDRESS health
-ssh review-account@SERVER_ADDRESS logs
-ssh review-account@SERVER_ADDRESS staging-status
-ssh review-account@SERVER_ADDRESS staging-health
-ssh review-account@SERVER_ADDRESS staging-logs
-ssh review-account@SERVER_ADDRESS monitor-status
-```
-
-Il ne possède ni shell libre, ni accès aux secrets, ni accès aux autres projets du serveur.
 
 ## Surveillance et alertes
 
@@ -141,7 +129,7 @@ Uptime Kuma supervise les URLs publiques de staging et de production. Son conten
 
 Le workflow `Environment monitoring` contrôle également les deux sites et leurs routes `/api/health` toutes les cinq minutes. En cas d’échec, il ouvre un incident distinct dans les issues GitHub et marque le workflow en erreur. L’incident est fermé après le rétablissement du service.
 
-Les journaux du frontend et de l’API restent accessibles avec `docker compose logs`. Le compte `review-account` peut consulter les cent dernières lignes sans obtenir de shell ni accéder aux variables d’environnement.
+Les journaux du frontend et de l’API restent accessibles avec `docker compose logs`.
 
 ## Vérifications
 

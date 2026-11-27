@@ -29,8 +29,8 @@ jobs:
       url: https://staging.examen.wildcode.fr
     env:
       DEPLOY_ENABLED: ${{ vars.DEPLOY_ENABLED }}
-      DEPLOY_HOST: SERVER_ADDRESS
-      DEPLOY_USER: deploy-account
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
       DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
       - name: Deployment disabled
@@ -46,6 +46,8 @@ jobs:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
+          test -n "$DEPLOY_HOST"
+          test -n "$DEPLOY_USER"
           test -n "$DEPLOY_SSH_KEY"
           test -n "$DEPLOY_KNOWN_HOSTS"
           install -d -m 700 "$HOME/.ssh"
