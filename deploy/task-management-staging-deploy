@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+release_id="${1:-}"
+[[ "$release_id" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid release identifier" >&2; exit 2; }
+
+base_dir="/srv/task-management-staging"
+incoming_dir="$base_dir/incoming/$release_id"
+release_dir="$base_dir/releases/$release_id"
+env_file="$base_dir/shared/.env"
+previous_release=""
+
+if [ -L "$base_dir/current" ]; then
+  previous_release="$(readlink -f "$base_dir/current")"
+fi
+
+[ -f "$env_file" ] || { echo "Staging environment not found" >&2; exit 4; }
+
+if [ ! -d "$release_dir" ]; then
+  [ -d "$incoming_dir" ] || { echo "Release not found" >&2; exit 3; }
+  mv "$incoming_dir" "$release_dir"
+fi
+
+ln -sfn "$env_file" "$release_dir/.env"
+docker compose --project-name task-management-staging --env-file "$env_file" \
+  --file "$release_dir/compose.yaml" config --quiet
+docker compose --project-name task-management-staging --env-file "$env_file" \
+  --file "$release_dir/compose.yaml" up -d --build --remove-orphans
+
+ready=false
+for _ in $(seq 1 24); do
+  if curl --fail --silent http://127.0.0.1:3200/api/health >/dev/null; then
+    ready=true
+    break
+  fi
+  sleep 5
+done
+
+if [ "$ready" != true ]; then
+  docker compose --project-name task-management-staging --env-file "$env_file" \
+    --file "$release_dir/compose.yaml" logs --tail=120 --no-color frontend backend >&2
+  if [ -n "$previous_release" ] && [ -f "$previous_release/compose.yaml" ]; then
+    docker compose --project-name task-management-staging --env-file "$env_file" \
+      --file "$previous_release/compose.yaml" up -d --build --remove-orphans
+  fi
+  exit 5
+fi
+
+ln -sfn "$release_dir" "$base_dir/current.next"
+mv -Tf "$base_dir/current.next" "$base_dir/current"
+docker image prune --force --filter "until=168h" >/dev/null
+echo "Staging release $release_id active"

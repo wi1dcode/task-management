@@ -107,7 +107,9 @@ Le workflow `CI` exécute les tests, les audits de dépendances, le build du fro
 
 Après un CI réussi sur `main`, le workflow `Deploy production` transfère une release sur le serveur puis active le stack Docker. Le déploiement est séquentiel et vérifie `/api/health` avant de rendre la release active. En cas d’échec, la release précédente est relancée.
 
-Configuration GitHub nécessaire dans l’environnement `production` :
+La branche `staging` suit le même processus dans un environnement séparé. Elle utilise son propre projet Docker, sa propre base MongoDB, ses propres secrets et le domaine `https://staging.examen.wildcode.fr`. Une modification validée en staging peut ensuite être fusionnée dans `main` pour partir en production.
+
+Configuration GitHub nécessaire dans les environnements `staging` et `production` :
 
 | Nom | Type | Contenu |
 | --- | --- | --- |
@@ -115,7 +117,7 @@ Configuration GitHub nécessaire dans l’environnement `production` :
 | `DEPLOY_KNOWN_HOSTS` | Secret | empreinte SSH vérifiée de `SERVER_ADDRESS` |
 | `DEPLOY_ENABLED` | Variable | `true` une fois le serveur préparé |
 
-La production est exposée par Nginx sur `https://examen.wildcode.fr`. Les conteneurs restent liés à `127.0.0.1:3100` et MongoDB n’est pas publié sur l’hôte.
+La production est exposée par Nginx sur `https://examen.wildcode.fr` et le staging sur `https://staging.examen.wildcode.fr`. Les frontends restent liés respectivement à `127.0.0.1:3100` et `127.0.0.1:3200`. Les bases MongoDB ne sont pas publiées sur l’hôte.
 
 Le compte SSH `review-account` est limité aux commandes suivantes :
 
@@ -123,6 +125,10 @@ Le compte SSH `review-account` est limité aux commandes suivantes :
 ssh review-account@SERVER_ADDRESS status
 ssh review-account@SERVER_ADDRESS health
 ssh review-account@SERVER_ADDRESS logs
+ssh review-account@SERVER_ADDRESS staging-status
+ssh review-account@SERVER_ADDRESS staging-health
+ssh review-account@SERVER_ADDRESS staging-logs
+ssh review-account@SERVER_ADDRESS monitor-status
 ```
 
 Il ne possède ni shell libre, ni accès aux secrets, ni accès aux autres projets du serveur.
@@ -131,7 +137,9 @@ Il ne possède ni shell libre, ni accès aux secrets, ni accès aux autres proje
 
 Les conteneurs publient leur état de santé à Docker. Le CI démarre également le stack complet et vérifie la réponse de l’API avant de valider une modification.
 
-Le workflow `Production monitoring` contrôle le site et `/api/health` toutes les cinq minutes. En cas d’échec, il ouvre un incident dans les issues GitHub et marque le workflow en erreur. L’incident est fermé après le rétablissement du service.
+Uptime Kuma supervise les URLs publiques de staging et de production. Son conteneur est isolé des applications et conserve son historique dans un volume dédié.
+
+Le workflow `Environment monitoring` contrôle également les deux sites et leurs routes `/api/health` toutes les cinq minutes. En cas d’échec, il ouvre un incident distinct dans les issues GitHub et marque le workflow en erreur. L’incident est fermé après le rétablissement du service.
 
 Les journaux du frontend et de l’API restent accessibles avec `docker compose logs`. Le compte `review-account` peut consulter les cent dernières lignes sans obtenir de shell ni accéder aux variables d’environnement.
 

@@ -21,8 +21,31 @@ case "${1:-help}" in
     docker compose --project-name task-management --env-file "$env_file" \
       --file "$current_dir/compose.yaml" logs --tail=100 --no-color frontend backend
     ;;
+  staging-status)
+    current_dir="$(readlink -f /srv/task-management-staging/current)"
+    [ -f "$current_dir/compose.yaml" ] || { echo "No active staging release" >&2; exit 1; }
+    docker compose --project-name task-management-staging \
+      --env-file /srv/task-management-staging/shared/.env \
+      --file "$current_dir/compose.yaml" ps
+    ;;
+  staging-health)
+    curl --fail --silent --show-error https://staging.examen.wildcode.fr/api/health
+    echo
+    ;;
+  staging-logs)
+    current_dir="$(readlink -f /srv/task-management-staging/current)"
+    [ -f "$current_dir/compose.yaml" ] || { echo "No active staging release" >&2; exit 1; }
+    docker compose --project-name task-management-staging \
+      --env-file /srv/task-management-staging/shared/.env \
+      --file "$current_dir/compose.yaml" logs --tail=100 --no-color frontend backend
+    ;;
+  monitor-status)
+    docker compose --project-name task-management-monitoring \
+      --file /srv/task-management-monitoring/compose.yaml ps
+    ;;
   help)
-    printf '%s\n' 'Available commands: status, health, logs'
+    printf '%s\n' \
+      'Available commands: status, health, logs, staging-status, staging-health, staging-logs, monitor-status'
     ;;
   *)
     echo "Command not allowed" >&2

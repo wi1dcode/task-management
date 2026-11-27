@@ -2,7 +2,7 @@
 set -euo pipefail
 
 case "${SSH_ORIGINAL_COMMAND:-help}" in
-  status|health|logs|help|"")
+  status|health|logs|staging-status|staging-health|staging-logs|monitor-status|help|"")
     exec sudo /usr/local/sbin/task-management-review "${SSH_ORIGINAL_COMMAND:-help}"
     ;;
   *)

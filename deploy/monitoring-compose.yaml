@@ -1,0 +1,16 @@
+name: task-management-monitoring
+
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:2.5.12
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3300:3001"
+    volumes:
+      - uptime_data:/app/data
+    mem_limit: 384m
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  uptime_data:
