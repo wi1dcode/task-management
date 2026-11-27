@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+case "${SSH_ORIGINAL_COMMAND:-help}" in
+  status|health|logs|help|"")
+    exec sudo /usr/local/sbin/task-management-review "${SSH_ORIGINAL_COMMAND:-help}"
+    ;;
+  *)
+    echo "Command not allowed" >&2
+    exit 2
+    ;;
+esac

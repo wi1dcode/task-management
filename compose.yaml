@@ -74,7 +74,7 @@ services:
         condition: service_healthy
         restart: true
     ports:
-      - "${APP_PORT:-3000}:8080"
+      - "${APP_HOST:-127.0.0.1}:${APP_PORT:-3000}:8080"
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,uid=101,gid=101,mode=1770,size=64m

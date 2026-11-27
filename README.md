@@ -101,6 +101,32 @@ docker compose down
 
 Pour un déploiement HTTPS, définir l’URL publique dans `CLIENT_ORIGINS` et passer `COOKIE_SECURE=true`.
 
+## Intégration et déploiement continus
+
+Le workflow `CI` exécute les tests, les audits de dépendances, le build du frontend et la construction des images Docker. Il se déclenche sur les push, les pull requests et à la demande.
+
+Après un CI réussi sur `main`, le workflow `Deploy production` transfère une release sur le serveur puis active le stack Docker. Le déploiement est séquentiel et vérifie `/api/health` avant de rendre la release active. En cas d’échec, la release précédente est relancée.
+
+Configuration GitHub nécessaire dans l’environnement `production` :
+
+| Nom | Type | Contenu |
+| --- | --- | --- |
+| `DEPLOY_SSH_KEY` | Secret | clé privée du compte serveur `deploy-account` |
+| `DEPLOY_KNOWN_HOSTS` | Secret | empreinte SSH vérifiée de `SERVER_ADDRESS` |
+| `DEPLOY_ENABLED` | Variable | `true` une fois le serveur préparé |
+
+La production est exposée par Nginx sur `https://examen.wildcode.fr`. Les conteneurs restent liés à `127.0.0.1:3100` et MongoDB n’est pas publié sur l’hôte.
+
+Le compte SSH `review-account` est limité aux commandes suivantes :
+
+```bash
+ssh review-account@SERVER_ADDRESS status
+ssh review-account@SERVER_ADDRESS health
+ssh review-account@SERVER_ADDRESS logs
+```
+
+Il ne possède ni shell libre, ni accès aux secrets, ni accès aux autres projets du serveur.
+
 ## Vérifications
 
 ```bash

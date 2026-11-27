@@ -35,3 +35,10 @@
 - health checks et démarrage ordonné des services ;
 - réseaux séparés, systèmes de fichiers en lecture seule et capacités Linux supprimées ;
 - configuration Docker documentée dans le README.
+
+### Déploiement
+
+- workflows GitHub Actions pour les tests, les audits, les images Docker et la production ;
+- déploiement par releases avec contrôle de santé et retour à la version précédente ;
+- configuration Nginx et TLS pour `examen.wildcode.fr` ;
+- compte SSH de vérification limité au projet.

@@ -10,6 +10,7 @@ node_modules/
 build/
 dist/
 coverage/
+tmp/
 
 # Logs
 *.log
