@@ -1,28 +1,43 @@
-// Point d'entrée du serveur backend
-require('dotenv').config();
-const express = require('express');
-const cors = require('cors');
-const connectDB = require('./config/db');
+require('dotenv').config({ quiet: true });
 
-// Connexion à la base de données
-connectDB();
+const mongoose = require('mongoose');
+const pino = require('pino');
+const { createApp } = require('./app');
+const { connectDB } = require('./config/db');
+const { loadConfig } = require('./config/env');
 
-const app = express();
+async function start() {
+  const config = loadConfig();
+  const logger = pino({ level: config.logLevel });
 
-// Middleware
-app.use(cors());
-app.use(express.json());
+  await connectDB(config.mongoUri);
+  logger.info('MongoDB connected');
 
-// Routes
-app.use('/api/auth', require('./routes/auth'));
-app.use('/api/tasks', require('./routes/tasks'));
+  const app = createApp({ config, logger });
+  const server = app.listen(config.port, () => {
+    logger.info({ port: config.port }, 'API started');
+  });
 
-// Ce handler ne catch que les erreurs synchrones. Les erreurs dans les promesses ne sont pas gérées.
-app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).send('Something broke!');
-});
+  async function shutdown(signal) {
+    logger.info({ signal }, 'Stopping API');
+    server.close(async () => {
+      await mongoose.disconnect();
+      logger.info('API stopped');
+    });
+  }
 
-const PORT = process.env.PORT || 5000;
+  process.once('SIGINT', () => shutdown('SIGINT'));
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
 
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+  return server;
+}
+
+if (require.main === module) {
+  start().catch((error) => {
+    const logger = pino();
+    logger.fatal({ err: error }, 'Unable to start API');
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { start };

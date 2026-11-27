@@ -1,101 +1,97 @@
+# Application de gestion de tâches
 
-# Projet d'Entraînement : Application de Gestion de Tâches
+Application full stack permettant de créer un compte et de gérer une liste privée de tâches. Le frontend utilise React et Vite. L’API repose sur Express et MongoDB.
 
-Bienvenue sur le projet d'entraînement pour l'évaluation "Mise en production et maintenance applicative". Cette application est une simple "To-Do List" composée d'un frontend en React et d'un backend en Node.js/Express.
+## Prérequis
 
-**Important** : Cette application a été intentionnellement conçue avec des bugs, des failles de sécurité et des mauvaises pratiques. Votre mission est de l'améliorer en suivant les consignes ci dessous et de faire la mise en production.
+- Node.js 22.12 ou supérieur
+- MongoDB 7 ou supérieur
 
-## 1. Installation et Lancement
-
-Ce projet utilise Node.js et MongoDB. Assurez-vous qu'ils sont installés sur votre système.
-
-### a. Backend
+## Installation
 
 ```bash
-# Allez dans le dossier du backend
 cd backend
+cp .env.example .env
+npm ci
 
-# Installez les dépendances
-npm install
-
-# Lancez le serveur (il se connectera à MongoDB)
-# Assurez-vous que votre service MongoDB est démarré
-npm start
-# Le serveur tournera sur http://localhost:5000
+cd ../frontend
+npm ci
 ```
 
-### b. Frontend
+Compléter ensuite `backend/.env`. Le secret JWT doit contenir au moins 32 caractères et ne doit pas être commité.
 
 ```bash
-# Depuis un autre terminal, allez dans le dossier du frontend
-cd frontend
-
-# Installez les dépendances
-npm install
-
-# Lancez l'application React
-npm start
-# L'application s'ouvrira sur http://localhost:3000
+openssl rand -base64 48
 ```
 
----
+Variables du backend :
 
-## 2. Mission pour les Étudiants
+| Variable | Exemple | Rôle |
+| --- | --- | --- |
+| `NODE_ENV` | `development` | Environnement d’exécution |
+| `PORT` | `5000` | Port de l’API |
+| `MONGO_URI` | `mongodb://127.0.0.1:27017/task_management` | Connexion MongoDB |
+| `JWT_SECRET` | secret aléatoire | Signature des sessions |
+| `CLIENT_ORIGINS` | `http://localhost:3000` | Origines autorisées, séparées par des virgules |
+| `LOG_LEVEL` | `info` | Niveau de journalisation |
 
-Votre objectif est d'analyser, corriger et améliorer cette application pour la rendre prête pour une mise en production, en suivant les compétences de votre référentiel.
+Le frontend utilise `/api` par défaut. `VITE_API_URL` permet de changer cette URL et `VITE_API_PROXY_TARGET` la cible du proxy de développement.
 
-### ✓ E27 – Détection des bugs et mesures correctives
+## Lancement local
 
-Le code contient plusieurs bugs fonctionnels et d'interface.
+Dans deux terminaux :
 
-**Pistes de réflexion :**
-- Testez l'application : créez un compte, connectez-vous, ajoutez, modifiez et supprimez des tâches.
-- Que se passe-t-il si vous soumettez des formulaires vides ?
-- La mise à jour de l'interface est-elle toujours immédiate après une action ?
-- Le feedback utilisateur en cas d'erreur (ex: mauvais login) est-il suffisant ?
-- Autres ....
-- **Action :** Identifiez au moins 3 bugs, décrivez-les, et proposez une correction dans le code.
+```bash
+cd backend
+npm run dev
+```
 
-### ✓ E28 – Détection des failles de sécurité et mesures correctives
+```bash
+cd frontend
+npm run dev
+```
 
-L'application présente plusieurs vulnérabilités.
+L’interface est disponible sur `http://localhost:3000` et l’API sur `http://localhost:5000`.
 
-**Pistes de réflexion :**
-- **Validation des entrées** : Que se passe-t-il si vous entrez du code HTML ou JavaScript (`<script>alert('test')</script>`) dans les formulaires ? (Faille XSS)
-- **Contrôle d'accès** : Un utilisateur peut-il voir ou modifier les données d'un autre utilisateur ? (Faille IDOR - Insecure Direct Object Reference). Regardez les routes `PUT` et `DELETE` dans `backend/routes/tasks.js`.
-- **Gestion des secrets** : Le secret `JWT_SECRET` dans le fichier `.env` est-il robuste ? Comment devrait-il être géré en production ?
-- **Dépendances** : Les dépendances du projet (`package.json`) sont-elles à jour ? Utilisez `npm audit` pour vérifier.
-- **Configuration** : La configuration CORS dans `backend/server.js` est-elle trop permissive pour une production ?
-- Autres ....
-- **Action :** Identifiez au moins 2 failles de sécurité, expliquez le risque associé et corrigez-les.
+## Vérifications
 
-### ✓ E29 – Génération de la documentation et journal des évolutions
+```bash
+cd backend
+npm test
+npm audit
 
-Le code n'est pas documenté et il n'y a pas de suivi des changements.
+cd ../frontend
+npm test
+npm run build
+npm audit
+```
 
-**Pistes de réflexion :**
-- **Documentation du code source** : Comment pourriez-vous documenter les fonctions, les routes de l'API et les composants React ? Des outils comme **JSDoc** (`/** ... */`) pour le backend JavaScript et les commentaires standards pour React peuvent être utilisés.
-- **Journal des évolutions (Changelog)** : Vous allez apporter des modifications. Comment les tracer ? Créez un fichier `CHANGELOG.md` à la racine du projet et documentez-y chaque bug et faille de sécurité que vous corrigez.
-- **Action :**
-    1.  Documentez au moins une route de l'API backend et un composant React frontend en utilisant les commentaires de documentation (fournir des precisions sur ce que vous avez fait ..).
-    2.  Créez et maintenez un `CHANGELOG.md`.
+## API
 
-### ✓ E21 à E26 – Déploiement, CI/CD, Monitoring
+| Méthode | Route | Authentification | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/health` | Non | État de l’API et de MongoDB |
+| `POST` | `/api/auth/register` | Non | Création du compte et de la session |
+| `POST` | `/api/auth/login` | Non | Ouverture de session |
+| `POST` | `/api/auth/logout` | Non | Fermeture de session |
+| `GET` | `/api/auth/me` | Oui | Utilisateur connecté |
+| `GET` | `/api/tasks` | Oui | Liste des tâches de l’utilisateur |
+| `POST` | `/api/tasks` | Oui | Création d’une tâche |
+| `PUT` | `/api/tasks/:id` | Oui | Modification d’une tâche appartenant à l’utilisateur |
+| `DELETE` | `/api/tasks/:id` | Oui | Suppression d’une tâche appartenant à l’utilisateur |
 
-Ces points concernent l'infrastructure et l'automatisation.
+L’authentification utilise un cookie JWT `HttpOnly`, `SameSite=Strict`, valable une heure. En production, il est envoyé uniquement en HTTPS.
 
-**Pistes de réflexion :**
-- **Conteneurisation (E24)** : Comment mettriez-vous cette application (frontend et backend) dans des conteneurs Docker ? Créez un `Dockerfile` pour le backend et un autre pour le frontend. Créez un fichier `docker-compose.yml` pour orchestrer les deux services ainsi qu'une base de données MongoDB.
-- **CI/CD (E24)** : Comment automatiser le déploiement ? Écrivez un petit script `deploy.sh` ou décrivez les étapes d'un pipeline (ex: GitHub Actions, GitLab CI) qui pourrait :
-    1.  Installer les dépendances.
-    2.  Lancer les tests (que vous pourriez écrire !).
-    3.  Construire les images Docker.
-    4.  Pousser les images vers un registre (Docker Hub, etc.).
-- **Journalisation (Logging) (E25)** : Les `console.log` actuels sont-ils suffisants ? Proposez une solution de logging plus robuste (ex: Winston, Pino) pour le backend, qui pourrait logger dans des fichiers ou envoyer les logs vers un service centralisé.
-- **Monitoring et Alertes (E26)** : Comment surveiller que votre application est en bonne santé ? Proposez des outils (ex: Prometheus, Grafana, Uptime Kuma) et définissez 2 ou 3 alertes pertinentes (ex: "API down", "Latence > 500ms", "Taux d'erreur > 5%" ...) - sinon vous pourrez utiliser et decrire le solutions proposer pour le service d'hebergement que vous avez choisi
+## Mesures de sécurité
 
-- **Hébergement, DNS, Sécurité (E21, E22, E23)** : Décrivez une architecture cible sur un fournisseur cloud (ex: AWS, Azure, GCP, Scaleway...). Où hébergeriez-vous les conteneurs ? La base de données ? Comment configureriez-vous le nom de domaine et le certificat HTTPS ?
+- validation stricte et limitation de taille des données reçues ;
+- suppression des balises HTML avant enregistrement ;
+- contrôle du propriétaire lors des modifications et suppressions ;
+- CORS limité aux origines configurées ;
+- limitation du nombre de requêtes et des tentatives de connexion ;
+- en-têtes HTTP de sécurité avec Helmet ;
+- mots de passe hachés avec bcrypt et exclus des requêtes par défaut ;
+- cookies, autorisations et secrets retirés des journaux ;
+- messages d’erreur internes non exposés au client.
 
----
-
-Bon courage !
+Les évolutions sont consignées dans [CHANGELOG.md](CHANGELOG.md).

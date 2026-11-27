@@ -1,77 +1,68 @@
 const express = require('express');
-const router = express.Router();
-const auth = require('../middleware/auth');
-const Task = require('../models/Task');
+const mongoose = require('mongoose');
+const { createAuthMiddleware } = require('../middleware/auth');
+const { validateBody } = require('../middleware/validate');
+const {
+  createTaskSchema,
+  updateTaskSchema,
+} = require('../validation/schemas');
 
-// @route   GET api/tasks
-// @desc    Get all user tasks
-router.get('/', auth, async (req, res) => {
-  try {
-    const tasks = await Task.find({ user: req.user.id }).sort({ createdAt: -1 });
-    res.json(tasks);
-  } catch (err) {
-    console.error(err.message);
-    res.status(500).send('Server Error');
+function validateTaskId(req, res, next) {
+  if (!mongoose.isObjectIdOrHexString(req.params.id)) {
+    return res.status(400).json({ message: 'Identifiant de tâche invalide' });
   }
-});
+  return next();
+}
 
-// @route   POST api/tasks
-// @desc    Add a new task
-router.post('/', auth, async (req, res) => {
-  const { title, description } = req.body;
+function createTaskRouter({ config, TaskModel }) {
+  const router = express.Router();
+  router.use(createAuthMiddleware(config));
 
-  // Un utilisateur pourrait injecter du HTML ou du script dans la description.
-  try {
-    const newTask = new Task({
-      title,
-      description,
+  router.get('/', async (req, res) => {
+    const tasks = await TaskModel.find({ user: req.user.id })
+      .sort({ createdAt: -1 })
+      .lean();
+    return res.json(tasks);
+  });
+
+  router.post('/', validateBody(createTaskSchema), async (req, res) => {
+    const task = new TaskModel({
+      ...req.validatedBody,
       user: req.user.id,
     });
 
-    const task = await newTask.save();
-    res.json(task);
-  } catch (err) {
-    console.error(err.message);
-    res.status(500).send('Server Error');
-  }
-});
+    await task.save();
+    return res.status(201).json(task);
+  });
 
-// @route   PUT api/tasks/:id
-// @desc    Update a task
-// N'importe quel utilisateur authentifié peut modifier la tâche de n'importe qui d'autre s'il connaît l'ID de la tâche.
-// Il manque une vérification pour s'assurer que la tâche appartient bien à l'utilisateur qui fait la requête.
-router.put('/:id', auth, async (req, res) => {
-  const { title, description, isCompleted } = req.body;
+  router.put('/:id', validateTaskId, validateBody(updateTaskSchema), async (req, res) => {
+    const task = await TaskModel.findOneAndUpdate(
+      { _id: req.params.id, user: req.user.id },
+      { $set: req.validatedBody },
+      { returnDocument: 'after', runValidators: true }
+    );
 
-  try {
-    let task = await Task.findById(req.params.id);
-    if (!task) return res.status(404).json({ msg: 'Task not found' });
+    if (!task) {
+      return res.status(404).json({ message: 'Tâche introuvable' });
+    }
 
-    task = await Task.findByIdAndUpdate(req.params.id, { $set: { title, description, isCompleted } }, { new: true });
+    return res.json(task);
+  });
 
-    // Ici c'est corrigé, mais c'est un bug courant à surveiller.
-    res.json(task);
-  } catch (err) {
-    console.error(err.message);
-    res.status(500).send('Server Error');
-  }
-});
+  router.delete('/:id', validateTaskId, async (req, res) => {
+    const task = await TaskModel.findOneAndDelete({
+      _id: req.params.id,
+      user: req.user.id,
+    });
 
-// @route   DELETE api/tasks/:id
-// @desc    Delete a task
-// Un utilisateur peut supprimer les tâches des autres.
-router.delete('/:id', auth, async (req, res) => {
-  try {
-    let task = await Task.findById(req.params.id);
-    if (!task) return res.status(404).json({ msg: 'Task not found' });
+    if (!task) {
+      return res.status(404).json({ message: 'Tâche introuvable' });
+    }
 
-    await Task.findByIdAndRemove(req.params.id);
+    return res.status(204).send();
+  });
 
-    res.json({ msg: 'Task removed' });
-  } catch (err) {
-    console.error(err.message);
-    res.status(500).send('Server Error');
-  }
-});
+  return router;
+}
 
-module.exports = router;
+module.exports = { createTaskRouter };

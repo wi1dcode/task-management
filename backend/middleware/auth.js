@@ -1,19 +1,31 @@
-const jwt = require('jsonwebtoken');
+const {
+  COOKIE_NAME,
+  clearSessionCookie,
+  verifySessionToken,
+} = require('../lib/session');
 
-module.exports = function (req, res, next) {
-  // Get token from header
-  const token = req.header('x-auth-token');
+function createAuthMiddleware(config) {
+  return function authenticate(req, res, next) {
+    const token = req.cookies?.[COOKIE_NAME];
 
-  // Check if not token
-  if (!token) {
-    return res.status(401).json({ msg: 'No token, authorization denied' });
-  }
+    if (!token) {
+      return res.status(401).json({ message: 'Authentification requise' });
+    }
 
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = decoded.user;
-    next();
-  } catch (err) {
-    res.status(418).json({ msg: 'Token is not valid' });
-  }
-};
+    try {
+      const payload = verifySessionToken(token, config);
+
+      if (typeof payload.sub !== 'string' || payload.sub.length === 0) {
+        throw new Error('Identifiant utilisateur absent');
+      }
+
+      req.user = { id: payload.sub };
+      return next();
+    } catch {
+      clearSessionCookie(res, config);
+      return res.status(401).json({ message: 'Session invalide ou expirée' });
+    }
+  };
+}
+
+module.exports = { createAuthMiddleware };
