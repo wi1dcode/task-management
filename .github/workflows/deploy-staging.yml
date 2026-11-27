@@ -1,11 +1,9 @@
 name: Deploy staging
 
 on:
-  workflow_run:
-    workflows:
-      - CI
-    types:
-      - completed
+  push:
+    branches:
+      - staging
   workflow_dispatch:
 
 permissions:
@@ -16,13 +14,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
   deploy:
-    if: >-
-      (github.event_name == 'workflow_run' &&
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_branch == 'staging') ||
-      github.event_name == 'workflow_dispatch'
+    needs: ci
+    if: github.ref == 'refs/heads/staging'
     runs-on: ubuntu-latest
     environment:
       name: staging
@@ -31,7 +28,7 @@ jobs:
       DEPLOY_ENABLED: ${{ vars.DEPLOY_ENABLED }}
       DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
       DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-      DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      DEPLOY_SHA: ${{ github.sha }}
     steps:
       - name: Deployment disabled
         if: env.DEPLOY_ENABLED != 'true'
