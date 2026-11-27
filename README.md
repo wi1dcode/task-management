@@ -137,7 +137,7 @@ Il ne possède ni shell libre, ni accès aux secrets, ni accès aux autres proje
 
 Les conteneurs publient leur état de santé à Docker. Le CI démarre également le stack complet et vérifie la réponse de l’API avant de valider une modification.
 
-Uptime Kuma supervise les URLs publiques de staging et de production. Son conteneur est isolé des applications et conserve son historique dans un volume dédié.
+Uptime Kuma supervise les URLs publiques de staging et de production. Son conteneur est isolé des applications, n'écoute que sur `127.0.0.1:3300` et conserve son historique dans un volume dédié. L'interface est publiée par Nginx sur `https://monitor.examen.wildcode.fr` avec prise en charge WebSocket. Après la création de l'enregistrement DNS, le certificat est activé avec `certbot --nginx -d monitor.examen.wildcode.fr`.
 
 Le workflow `Environment monitoring` contrôle également les deux sites et leurs routes `/api/health` toutes les cinq minutes. En cas d’échec, il ouvre un incident distinct dans les issues GitHub et marque le workflow en erreur. L’incident est fermé après le rétablissement du service.
 
